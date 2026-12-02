@@ -1,8 +1,6 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
-import { InputText } from 'primereact/inputtext';
-import { Button } from 'primereact/button';
-import { Card } from 'primereact/card';
-import { Message } from 'primereact/message';
+import SendIcon from '@mui/icons-material/Send';
+import { Alert, Box, Button, Card, CardContent, Chip, TextField, Typography } from '@mui/material';
 import { createChatClient, ChatMessage } from '../services/chatClient';
 
 interface ChatPageProps {
@@ -31,7 +29,7 @@ function ChatPage({ username }: ChatPageProps) {
       onClose: () => setStatus('Disconnected'),
     });
     clientRef.current = client;
-    
+
     return () => {
       if (clientRef.current) {
         clientRef.current.close();
@@ -67,49 +65,64 @@ function ChatPage({ username }: ChatPageProps) {
     && trimmedLength >= MIN_MESSAGE_LENGTH && trimmedLength <= MAX_MESSAGE_LENGTH;
 
   return (
-    <div className="p-3">
-      <Card
-        className="chat-card shadow-1"
-        title={`Chat as ${username || 'Anonymous'}`}
-        subTitle={<span className="text-muted">WebSocket communication with the backend chat endpoint. <span className={`badge ms-2 ${status === 'Connected' ? 'bg-success' : 'bg-secondary'}`}>{status}</span></span>}
-      >
-        <div className="d-flex flex-column gap-3">
-          <div className="chat-box border rounded p-3" ref={listRef}>
-            <div className="messages-container">
-              {messages.map((m, idx) => (
-                <div key={idx} className="message-bubble">
-                  <div className="message-header">
-                    <span className="message-user">{m.user}</span>
-                    <span className="message-timestamp">{m.timestamp}</span>
+    <Box sx={{ p: 3 }}>
+      <Card className="chat-card" elevation={2}>
+        <CardContent>
+          <Typography variant="h5" component="h1">Chat as {username || 'Anonymous'}</Typography>
+          <Typography variant="body2" color="text.secondary" component="div" sx={{ mb: 3 }}>
+            WebSocket communication with the backend chat endpoint.{' '}
+            <Chip label={status} size="small" color={status === 'Connected' ? 'success' : 'default'} />
+          </Typography>
+
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <div className="chat-box" ref={listRef}>
+              <div className="messages-container">
+                {messages.map((m, idx) => (
+                  <div key={idx} className="message-bubble">
+                    <div className="message-header">
+                      <span className="message-user">{m.user}</span>
+                      <span className="message-timestamp">{m.timestamp}</span>
+                    </div>
+                    <div className="message-content">{m.message}</div>
                   </div>
-                  <div className="message-content">{m.message}</div>
-                </div>
-              ))}
-              {!messages.length && <div className="text-muted text-center py-3">No messages yet.</div>}
+                ))}
+                {!messages.length && (
+                  <Typography color="text.secondary" align="center" sx={{ py: 3 }}>
+                    No messages yet.
+                  </Typography>
+                )}
+              </div>
             </div>
-          </div>
 
-          {errorMsg && <Message severity="error" text={errorMsg} className="w-full" />}
+            {errorMsg && <Alert severity="error">{errorMsg}</Alert>}
 
-          <form className="d-flex gap-2" onSubmit={handleSend}>
-            <InputText
-              placeholder="Say hello..."
-              value={newMessage}
-              minLength={MIN_MESSAGE_LENGTH}
-              maxLength={MAX_MESSAGE_LENGTH}
-              onChange={(e) => setNewMessage(e.target.value)}
-              required
-              className="flex-grow-1"
-              aria-describedby="chat-input-hint"
-            />
-            <Button type="submit" label="Send" icon="pi pi-send" disabled={!canSend} />
-          </form>
-          <small id="chat-input-hint" className="text-muted">
-            {newMessage.trim().length}/{MAX_MESSAGE_LENGTH} characters (minimum {MIN_MESSAGE_LENGTH})
-          </small>
-        </div>
+            <Box component="form" sx={{ display: 'flex', gap: 1 }} onSubmit={handleSend}>
+              <TextField
+                fullWidth
+                size="small"
+                placeholder="Say hello..."
+                value={newMessage}
+                slotProps={{
+                  htmlInput: {
+                    minLength: MIN_MESSAGE_LENGTH,
+                    maxLength: MAX_MESSAGE_LENGTH,
+                    'aria-describedby': 'chat-input-hint'
+                  }
+                }}
+                onChange={(e) => setNewMessage(e.target.value)}
+                required
+              />
+              <Button type="submit" variant="contained" startIcon={<SendIcon />} disabled={!canSend}>
+                Send
+              </Button>
+            </Box>
+            <Typography id="chat-input-hint" variant="caption" color="text.secondary">
+              {newMessage.trim().length}/{MAX_MESSAGE_LENGTH} characters (minimum {MIN_MESSAGE_LENGTH})
+            </Typography>
+          </Box>
+        </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }
 

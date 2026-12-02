@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Card } from 'primereact/card';
-import { Chart } from 'primereact/chart';
+import { Box, Card, CardContent, Typography } from '@mui/material';
+import Chart from 'chart.js/auto';
 
 type Props = { username: string };
 
@@ -11,6 +11,8 @@ function MemoryPage({ username }: Props) {
   const [labels, setLabels] = useState<string[]>([]);
   const [values, setValues] = useState<number[]>([]);
   const esRef = useRef<EventSource | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const chartRef = useRef<Chart | null>(null);
 
   useEffect(() => {
     const es = new EventSource('/resources/monitoring/memory');
@@ -76,21 +78,39 @@ function MemoryPage({ username }: Props) {
     }
   }), []);
 
+  useEffect(() => {
+    if (!canvasRef.current) return;
+    chartRef.current = new Chart(canvasRef.current, { type: 'line', data, options });
+    return () => {
+      chartRef.current?.destroy();
+      chartRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!chartRef.current) return;
+    chartRef.current.data = data;
+    chartRef.current.update();
+  }, [data]);
+
   return (
-    <div className="p-3">
-      <Card title="System Memory" subTitle={`Streaming for ${username}`} className="shadow-1">
-        <div className="flex align-items-center gap-2 mb-3">
-          <span className="text-700">Current:</span>
-          <span className="text-900 font-bold">{currentMb} MB</span>
-        </div>
-        <Chart
-          type="line"
-          data={data}
-          options={options}
-          style={{ position: 'relative', height: 'calc(100vh - 260px)', minHeight: '500px', width: '100%' }}
-        />
+    <Box sx={{ p: 3 }}>
+      <Card elevation={2}>
+        <CardContent>
+          <Typography variant="h5" component="h1">System Memory</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+            Streaming for {username}
+          </Typography>
+          <Typography sx={{ mb: 3 }}>
+            <Box component="span" color="text.secondary">Current: </Box>
+            <Box component="strong">{currentMb} MB</Box>
+          </Typography>
+          <Box sx={{ position: 'relative', height: 'calc(100vh - 300px)', minHeight: 400, width: '100%' }}>
+            <canvas ref={canvasRef} />
+          </Box>
+        </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { HashRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { Box, Typography } from '@mui/material';
 import TodoPage from './pages/TodoPage';
 import ChatPage from './pages/ChatPage';
 import MemoryPage from './pages/MemoryPage';
@@ -34,7 +35,9 @@ function App() {
             </Routes>
           )}
           {!username && loadingUser && (
-            <div className="p-3 text-center text-muted">Authenticating…</div>
+            <Box sx={{ p: 3, textAlign: 'center' }}>
+              <Typography color="text.secondary">Authenticating…</Typography>
+            </Box>
           )}
         </main>
       </div>

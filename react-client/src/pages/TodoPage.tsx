@@ -1,8 +1,21 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { InputText } from 'primereact/inputtext';
-import { Button } from 'primereact/button';
-import { Checkbox } from 'primereact/checkbox';
-import { Card } from 'primereact/card';
+import AddIcon from '@mui/icons-material/Add';
+import CheckIcon from '@mui/icons-material/Check';
+import DeleteIcon from '@mui/icons-material/Delete';
+import {
+  Alert,
+  Box,
+  Button,
+  Card,
+  CardContent,
+  Checkbox,
+  CircularProgress,
+  List,
+  ListItem,
+  Stack,
+  TextField,
+  Typography
+} from '@mui/material';
 import { fetchToDos, createToDo, updateToDo, deleteToDo } from '../services/todoApi';
 
 interface ToDoItem {
@@ -109,81 +122,110 @@ function TodoPage({ username }: TodoPageProps) {
   const canSaveEdit = trimmedEditLength >= MIN_DESCRIPTION_LENGTH && trimmedEditLength <= MAX_DESCRIPTION_LENGTH;
 
   return (
-    <div className="p-3">
-      <Card
-        className="todo-card shadow-1"
-        title={`${username || 'Anonymous'}'s To-Do List`}
-        subTitle={<span className="text-muted">Add tasks, mark them done, edit inline. <span className="badge bg-secondary ms-2">{items.length} items</span></span>}
-      >
-        <form className="p-fluid grid" onSubmit={handleAdd}>
-          <div className="col-12 md:col-9">
-            <InputText
-              placeholder={`Description (${MIN_DESCRIPTION_LENGTH}-${MAX_DESCRIPTION_LENGTH} characters)`}
-              value={newDescription}
-              minLength={MIN_DESCRIPTION_LENGTH}
-              maxLength={MAX_DESCRIPTION_LENGTH}
-              onChange={(e) => setNewDescription(e.target.value)}
-              required
-            />
-            <small className="text-muted">
-              {trimmedNewLength}/{MAX_DESCRIPTION_LENGTH} characters (minimum {MIN_DESCRIPTION_LENGTH})
-            </small>
-          </div>
-          <div className="col-12 md:col-3">
-            <Button type="submit" label="Add" icon="pi pi-plus" className="w-full" disabled={!canAdd} />
-          </div>
-        </form>
+    <Box sx={{ p: 3 }}>
+      <Card className="todo-card" elevation={2}>
+        <CardContent>
+          <Typography variant="h5" component="h1">{username || 'Anonymous'}'s To-Do List</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+            Add tasks, mark them done, edit inline. {items.length} items
+          </Typography>
 
-        {error && <div className="p-message p-component p-message-error mt-3"><div className="p-message-wrapper"><span className="p-message-icon pi pi-times-circle"></span><span className="p-message-text">{error}</span></div></div>}
+          <Box component="form" sx={{ display: 'flex', gap: 2, alignItems: 'flex-start' }} onSubmit={handleAdd}>
+            <Box sx={{ flex: 1 }}>
+              <TextField
+                fullWidth
+                placeholder={`Description (${MIN_DESCRIPTION_LENGTH}-${MAX_DESCRIPTION_LENGTH} characters)`}
+                value={newDescription}
+                slotProps={{ htmlInput: { minLength: MIN_DESCRIPTION_LENGTH, maxLength: MAX_DESCRIPTION_LENGTH } }}
+                onChange={(e) => setNewDescription(e.target.value)}
+                required
+                helperText={`${trimmedNewLength}/${MAX_DESCRIPTION_LENGTH} characters (minimum ${MIN_DESCRIPTION_LENGTH})`}
+                size="small"
+              />
+            </Box>
+            <Button type="submit" variant="contained" startIcon={<AddIcon />} disabled={!canAdd}>
+              Add
+            </Button>
+          </Box>
 
-        {loading && <div className="text-muted mt-3">Loading...</div>}
+          {error && <Alert severity="error" sx={{ mt: 3 }}>{error}</Alert>}
+          {loading && (
+            <Stack direction="row" spacing={1} sx={{ mt: 3, color: 'text.secondary', alignItems: 'center' }}>
+              <CircularProgress size={18} />
+              Loading...
+            </Stack>
+          )}
 
-        {!loading && items.length > 0 && (
-          <ul className="list-group list-group-flush mt-3">
-            {items.map((item) => {
-              const isEditing = editingId === item.id;
-              return (
-                <li key={item.id} className="list-group-item d-flex align-items-center gap-3">
-                  <Checkbox checked={!!item.completed} onChange={() => handleToggle(item)} />
+          {!loading && items.length > 0 && (
+            <List disablePadding sx={{ mt: 3 }}>
+              {items.map((item) => {
+                const isEditing = editingId === item.id;
+                return (
+                  <ListItem key={item.id} className="todo-list-item" disableGutters sx={{ gap: 1.5 }}>
+                    <Checkbox
+                      checked={!!item.completed}
+                      onChange={() => handleToggle(item)}
+                      slotProps={{ input: { 'aria-label': `Mark ${item.description} complete` } }}
+                    />
 
-                  {!isEditing && (
-                    <span
-                      className={`flex-grow-1 ${item.completed ? 'text-decoration-line-through text-muted' : ''}`}
-                      onDoubleClick={() => startEditing(item)}
-                      role="textbox"
-                    >
-                      {item.description}
-                    </span>
-                  )}
+                    {!isEditing && (
+                      <Typography
+                        component="span"
+                        sx={{
+                          flexGrow: 1,
+                          textDecoration: item.completed ? 'line-through' : 'none',
+                          color: item.completed ? 'text.secondary' : 'text.primary'
+                        }}
+                        onDoubleClick={() => startEditing(item)}
+                        role="textbox"
+                      >
+                        {item.description}
+                      </Typography>
+                    )}
 
-                  {isEditing && (
-                    <form className="d-flex flex-grow-1 gap-2" onSubmit={(e) => { e.preventDefault(); commitEdit(); }}>
-                      <InputText
-                        value={editingText}
-                        minLength={MIN_DESCRIPTION_LENGTH}
-                        maxLength={MAX_DESCRIPTION_LENGTH}
-                        autoFocus
-                        onChange={(e) => setEditingText(e.target.value)}
-                      />
-                      <Button type="button" label="Cancel" severity="secondary" outlined onClick={cancelEdit} />
-                      <Button type="submit" label="Save" icon="pi pi-check" disabled={!canSaveEdit} />
-                    </form>
-                  )}
+                    {isEditing && (
+                      <Box
+                        component="form"
+                        sx={{ display: 'flex', flexGrow: 1, gap: 1 }}
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          commitEdit();
+                        }}
+                      >
+                        <TextField
+                          fullWidth
+                          size="small"
+                          value={editingText}
+                          slotProps={{ htmlInput: { minLength: MIN_DESCRIPTION_LENGTH, maxLength: MAX_DESCRIPTION_LENGTH } }}
+                          autoFocus
+                          onChange={(e) => setEditingText(e.target.value)}
+                        />
+                        <Button type="button" variant="outlined" color="inherit" onClick={cancelEdit}>
+                          Cancel
+                        </Button>
+                        <Button type="submit" variant="contained" startIcon={<CheckIcon />} disabled={!canSaveEdit}>
+                          Save
+                        </Button>
+                      </Box>
+                    )}
 
-                  {!isEditing && (
-                    <Button label="Remove" icon="pi pi-trash" link severity="danger" className="ms-auto" onClick={() => handleDelete(item.id)} />
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
+                    {!isEditing && (
+                      <Button color="error" startIcon={<DeleteIcon />} onClick={() => handleDelete(item.id)}>
+                        Remove
+                      </Button>
+                    )}
+                  </ListItem>
+                );
+              })}
+            </List>
+          )}
 
-        {!loading && !items.length && (
-          <div className="text-muted mt-3">No items yet. Add your first task above.</div>
-        )}
+          {!loading && !items.length && (
+            <Typography color="text.secondary" sx={{ mt: 3 }}>No items yet. Add your first task above.</Typography>
+          )}
+        </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }
 
